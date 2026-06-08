@@ -1,8 +1,85 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PartyPopper, Sparkles, Skull } from "lucide-react";
+
+interface YTPlayer {
+  playVideo: () => void;
+  unMute: () => void;
+  setVolume: (v: number) => void;
+}
+
+interface YTNamespace {
+  Player: new (
+    el: HTMLElement,
+    opts: {
+      videoId: string;
+      playerVars?: Record<string, number | string>;
+      events?: { onReady?: (e: { target: YTPlayer }) => void };
+    }
+  ) => YTPlayer;
+}
+
+declare global {
+  interface Window {
+    YT?: YTNamespace;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+function RickrollPlayer() {
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let player: YTPlayer | null = null;
+
+    const createPlayer = () => {
+      if (!containerRef.current || !window.YT) return;
+      player = new window.YT.Player(containerRef.current, {
+        videoId: "dQw4w9WgXcQ",
+        playerVars: {
+          autoplay: 1,
+          rel: 0,
+          playsinline: 1,
+          controls: 1,
+        },
+        events: {
+          onReady: (e) => {
+            // direkt nach dem Klick = Nutzer-Interaktion -> Ton erlaubt
+            e.target.unMute();
+            e.target.setVolume(100);
+            e.target.playVideo();
+          },
+        },
+      });
+    };
+
+    if (window.YT && window.YT.Player) {
+      createPlayer();
+    } else {
+      const existing = document.querySelector(
+        'script[src="https://www.youtube.com/iframe_api"]'
+      );
+      window.onYouTubeIframeAPIReady = createPlayer;
+      if (!existing) {
+        const tag = document.createElement("script");
+        tag.src = "https://www.youtube.com/iframe_api";
+        document.body.appendChild(tag);
+      }
+    }
+
+    return () => {
+      window.onYouTubeIframeAPIReady = undefined;
+    };
+  }, []);
+
+  return (
+    <div className="mx-auto mt-8 aspect-video w-full max-w-xl overflow-hidden rounded-xl border-2 border-primary shadow-[4px_4px_0_var(--primary)]">
+      <div ref={containerRef} className="size-full" />
+    </div>
+  );
+}
 
 const dodgeLines = [
   "Hm. Wollen Sie nicht nochmal kurz nachdenken?",
@@ -71,15 +148,7 @@ export function GradeDecision() {
           Im nächsten Leben werd ich bestimmt in Englisch mehr Gas geben. 
         </p>
 
-        <div className="mx-auto mt-8 aspect-video w-full max-w-xl overflow-hidden rounded-xl border-2 border-primary shadow-[4px_4px_0_var(--primary)]">
-          <iframe
-            className="size-full"
-            src="https://www.youtube.com/embed/dQw4w9WgXcQ?autoplay=1&rel=0"
-            title="Eine kleine Belohnung"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
-        </div>
+        <RickrollPlayer />
 
         <p className="mt-6 font-mono text-sm text-muted-foreground">
         </p>

@@ -95,7 +95,6 @@ export default function Home() {
             wartet eine Entscheidung auf Sie. (Hoffentlich eine Gute (: )
           </p>
           <p className="mt-3 font-mono text-sm text-muted-foreground">
-            – Lukas, R10C
           </p>
         </div>
       </section>

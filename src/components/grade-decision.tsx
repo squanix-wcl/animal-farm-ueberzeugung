@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { PartyPopper, Sparkles, Skull } from "lucide-react";
+import { PartyPopper, Sparkles, Skull, Volume2 } from "lucide-react";
 
 interface YTPlayer {
   playVideo: () => void;
   unMute: () => void;
+  mute: () => void;
+  isMuted: () => boolean;
   setVolume: (v: number) => void;
 }
 
@@ -30,26 +32,34 @@ declare global {
 
 function RickrollPlayer() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<YTPlayer | null>(null);
+  const [showSoundButton, setShowSoundButton] = useState(false);
 
   useEffect(() => {
-    let player: YTPlayer | null = null;
-
     const createPlayer = () => {
       if (!containerRef.current || !window.YT) return;
-      player = new window.YT.Player(containerRef.current, {
+      playerRef.current = new window.YT.Player(containerRef.current, {
         videoId: "dQw4w9WgXcQ",
         playerVars: {
+          // stumm starten -> spielt auf JEDEM Gerät (auch Handy) sofort los
           autoplay: 1,
+          mute: 1,
           rel: 0,
           playsinline: 1,
           controls: 1,
         },
         events: {
           onReady: (e) => {
-            // direkt nach dem Klick = Nutzer-Interaktion -> Ton erlaubt
+            e.target.playVideo();
+            // Ton erzwingen (klappt auf PC); auf Handy ggf. blockiert
             e.target.unMute();
             e.target.setVolume(100);
-            e.target.playVideo();
+            // nach kurzer Zeit prüfen, ob Ton wirklich an ist
+            window.setTimeout(() => {
+              if (playerRef.current?.isMuted()) {
+                setShowSoundButton(true);
+              }
+            }, 400);
           },
         },
       });
@@ -74,9 +84,36 @@ function RickrollPlayer() {
     };
   }, []);
 
+  const enableSound = () => {
+    const p = playerRef.current;
+    if (!p) return;
+    p.unMute();
+    p.setVolume(100);
+    p.playVideo();
+    setShowSoundButton(false);
+  };
+
   return (
-    <div className="mx-auto mt-8 aspect-video w-full max-w-xl overflow-hidden rounded-xl border-2 border-primary shadow-[4px_4px_0_var(--primary)]">
-      <div ref={containerRef} className="size-full" />
+    <div className="mx-auto mt-8 w-full max-w-xl">
+      <div className="relative aspect-video overflow-hidden rounded-xl border-2 border-primary shadow-[4px_4px_0_var(--primary)]">
+        <div ref={containerRef} className="size-full" />
+        {showSoundButton && (
+          <button
+            type="button"
+            onClick={enableSound}
+            className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black/60 text-white backdrop-blur-sm"
+          >
+            <Volume2 className="size-12 animate-pulse" />
+            <span className="font-mono text-lg font-bold">Tippen für Ton</span>
+          </button>
+        )}
+      </div>
+      {showSoundButton && (
+        <Button className="mt-4 h-12 w-full text-base" onClick={enableSound}>
+          <Volume2 className="size-5" />
+          Ton einschalten
+        </Button>
+      )}
     </div>
   );
 }
